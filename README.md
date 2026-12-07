@@ -49,7 +49,7 @@ Aplicamos o **Delineamento Inteiramente Casualizado (DIC)** ao ritmo de corrida 
 ├── ANOVA-fator-F1-Brasil2024.Rmd    # Código-fonte completo em R Markdown
 └── conteudo/
     ├── ANOVA-fator-F1-Brasil2024.pdf  # Relatório compilado
-    ├── slides-ANOVA-F1.pptx           # Slides da apresentação
+    ├── slides-ANOVA-F1.pptx           # Slides da apresentação (a ser adicionado)
     └── figuras/                       # Imagens (gráficos) geradas automaticamente ao compilar
 ```
 
@@ -88,8 +88,8 @@ Aplicamos o **Delineamento Inteiramente Casualizado (DIC)** ao ritmo de corrida 
 
 ### Passo 1: Clonar o repositório
 ```bash
-git clone https://github.com/SEU-USUARIO/NOME-DO-REPOSITORIO.git
-cd NOME-DO-REPOSITORIO
+git clone https://github.com/VncsRaniery/anova-formula1-interlagos-2024.git
+cd anova-formula1-interlagos-2024
 ```
 *(Ou use **Code > Download ZIP** no GitHub e extraia a pasta.)*
 
