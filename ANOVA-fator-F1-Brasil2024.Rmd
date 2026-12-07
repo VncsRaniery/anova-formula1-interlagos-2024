@@ -1,0 +1,332 @@
+---
+title: Análise de Variância (ANOVA) de Um Fator no Delineamento Inteiramente Casualizado
+  (DIC)
+author: "Felipe Barbosa, Ricardo Pedroso, Vinícius Raniery, Vitor Hugo"
+date: "`r Sys.Date()`"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: '3'
+    number_sections: true
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    theme: flatly
+    highlight: tango
+    number_sections: true
+subtitle: Fundamentos Teóricos, Experimentação e Aplicação Computacional em R com
+  Dados da Fórmula 1 (GP do Brasil 2024)
+knit: >
+  (function(input, ...) {
+    rmarkdown::render(input, output_format = "pdf_document",
+                      output_dir = "conteudo", envir = globalenv())
+  })
+---
+
+```{r setup, include=FALSE}
+# Configurações globais dos blocos de código (chunks)
+knitr::opts_chunk$set(
+  echo = TRUE,        # Exibe o código R no documento final
+  warning = FALSE,    # Oculta avisos técnicos desnecessários
+  message = FALSE,    # Oculta mensagens de carregamento de pacotes
+  fig.align = "center",
+  fig.width = 7,      # Largura menor que a área útil da folha A4
+  fig.height = 4.5,
+  out.width = "100%", # Força o LaTeX a ajustar o gráfico à largura do texto
+  fig.path = "conteudo/figuras/", # Salva as imagens em conteudo/figuras/
+  dev = "png",
+  dpi = 200
+)
+```
+
+# Introdução e Motivação Estatística
+
+Na pesquisa científica, engenharia e ciência de dados, um dos problemas mais frequentes é comparar o desempenho ou comportamento médio de **três ou mais grupos** (denominados **tratamentos**) em relação a uma variável quantitativa contínua.
+
+## Por que não utilizar vários Testes *t* de Student?
+Quando temos $I = 3$ grupos (por exemplo, três pilotos de Fórmula 1), poderíamos pensar em realizar comparações dois a dois utilizando o Teste *t* ($A \text{ vs. } B$, $A \text{ vs. } C$ e $B \text{ vs. } C$). No entanto, essa abordagem gera a **inflação do Erro Tipo I ($\alpha$)** — a probabilidade de rejeitar uma hipótese nula verdadeira (falso positivo):
+
+$$\alpha_{\text{global}} = 1 - (1 - \alpha_{\text{individual}})^m$$
+
+Onde $m = \frac{I(I - 1)}{2}$ é o número de comparações pareadas. Para $I = 3$ grupos com $\alpha = 0,05$, a taxa real de erro sobe para $1 - (0,95)^3 = 14,26\%$. Com $I = 5$ grupos ($m = 10$), o risco de falso positivo ultrapassa $40\%$.
+
+## A solução: Análise de Variância (ANOVA)
+A **Análise de Variância (ANOVA)**, desenvolvida por Ronald Fisher, resolve esse impasse realizando um **teste global (Omnibus)** simultâneo, decompondo a variabilidade total dos dados em duas fontes:
+
+1. **Variação Entre Grupos (Sinal):** Diferenças sistemáticas causadas pelos diferentes tratamentos.
+2. **Variação Dentro dos Grupos (Ruído/Resíduo):** Flutuação aleatória inerente às unidades experimentais.
+
+---
+
+# Princípios Básicos da Experimentação e o DIC
+
+Para que uma análise estatística produza inferências válidas e livres de viés, todo experimento deve apoiar-se em três princípios fundamentais:
+
+1. **Repetição:** Consiste na aplicação de cada tratamento a múltiplas unidades experimentais ($n_i > 1$). A repetição é indispensável porque permite estimar o **erro experimental** (variância dentro dos grupos), que serve como régua para julgar se as diferenças observadas entre as médias são reais ou fruto do acaso.
+2. **Casualização (Aleatorização):** É a distribuição aleatória dos tratamentos às unidades experimentais. Garante que fatores externos não controlados afetem todos os grupos com a mesma probabilidade, validando a independência dos erros.
+3. **Controle Local:** Consiste em agrupar unidades experimentais em blocos homogêneos quando há heterogeneidade conhecida no ambiente.
+
+## Ensaio Inteiramente ao Acaso (DIC)
+O **Delineamento Inteiramente Casualizado (DIC)** é a estrutura experimental mais simples e flexível. Nele, aplicam-se apenas os princípios da **Repetição** e da **Casualização**, dispensando o Controle Local por assumir que todas as unidades experimentais estão submetidas a condições ambientais homogêneas.
+
+## Contextualização do Estudo de Caso (Fórmula 1 - GP do Brasil 2024)
+Neste relatório, aplicamos a estrutura matemática do DIC para analisar o ritmo de corrida dos três pilotos que compuseram o pódio do **Grande Prêmio de São Paulo de 2024 (Etapa 21)**: **Max Verstappen**, **Esteban Ocon** e **Pierre Gasly**.
+
+* **Fator em Estudo (Tratamentos, $I = 3$):** Conjunto Piloto/Carro (`max_verstappen`, `ocon`, `gasly`).
+* **Variável Resposta ($Y$):** Tempo de volta em segundos (`time_sec`).
+* **Unidades Experimentais / Repetições:** Voltas válidas completadas por cada piloto em condições normais de pista.
+* **Nota Metodológica:** Como se trata de um evento esportivo observacional (e não de um sorteio laboratorial), assumimos que a pista de Interlagos oferece condições homogêneas ao longo das voltas limpas selecionadas, estruturando os dados sob o modelo de efeitos fixos de um DIC (que, neste caso, resultou balanceado, com o mesmo número de voltas por piloto).
+
+---
+
+# Modelo Matemático e Esquema da ANOVA
+
+## Modelo Linear de Efeitos Fixos
+Cada observação $y_{ij}$ (o tempo da $j$-ésima volta do $i$-ésimo piloto) é descrita pela equação aditiva:
+
+$$y_{ij} = \mu + \tau_i + e_{ij}, \quad \text{para } i = 1, \dots, I \text{ e } j = 1, \dots, n_i$$
+
+Onde:
+
+* $y_{ij}$: Valor observado da variável resposta;
+* $\mu$: Média geral (paramétrica) inerente a todas as observações;
+* $\tau_i$: Efeito fixo do $i$-ésimo tratamento (desvio sistemático causado pelo piloto/carro $i$, sujeito à restrição $\sum n_i \tau_i = 0$);
+* $e_{ij}$: Erro aleatório (resíduo) associado à observação $y_{ij}$.
+
+## Hipóteses Estatísticas
+* **Hipótese Nula ($H_0$):** $\tau_1 = \tau_2 = \dots = \tau_I = 0$ (ou equivalentemente, $\mu_1 = \mu_2 = \dots = \mu_I$). Não há diferença significativa entre os tempos médios de volta dos pilotos.
+* **Hipótese Alternativa ($H_1$):** Pelo menos um $\tau_i \neq 0$. Pelo menos um piloto apresenta tempo médio de volta estatisticamente distinto dos demais.
+
+## Pressupostos do Modelo (Integridade dos Erros)
+Para que a estatística $F$ siga rigorosamente a distribuição teórica de Fisher-Snedecor, os erros $e_{ij}$ devem satisfazer quatro condições:
+
+1. **Normalidade:** $e_{ij} \sim N(0, \sigma^2)$;
+2. **Média Zero:** $E(e_{ij}) = 0$ (ausência de viés sistemático);
+3. **Homoscedasticidade:** $\text{Var}(e_{ij}) = \sigma^2$ constante para todos os tratamentos;
+4. **Independência:** $\text{Cov}(e_{ij}, e_{i'j'}) = 0$ (o erro de uma volta não interfere na outra).
+
+## Decomposição da Soma de Quadrados e Tabela ANOVA
+A variabilidade total dos dados ($SQ_{\text{Total}}$) é particionada ortogonalmente em variação explicada pelos tratamentos ($SQ_{\text{Trat}}$) e variação residual ($SQ_{\text{Res}}$):
+
+$$SQ_{\text{Total}} = SQ_{\text{Trat}} + SQ_{\text{Res}}$$
+
+$$\sum_{i=1}^{I}\sum_{j=1}^{n_i} (y_{ij} - \bar{y}_{..})^2 = \sum_{i=1}^{I} n_i (\bar{y}_{i.} - \bar{y}_{..})^2 + \sum_{i=1}^{I}\sum_{j=1}^{n_i} (y_{ij} - \bar{y}_{i.})^2$$
+
+Dividindo cada Soma de Quadrados pelos seus respectivos **Graus de Liberdade ($GL$)**, obtemos os **Quadrados Médios ($QM$)**, que são estimadores de variância:
+
+| Fonte de Variação (FV) | Graus de Liberdade ($GL$) | Soma de Quadrados ($SQ$) | Quadrado Médio ($QM$) | Estatística $F$ |
+| :--- | :---: | :---: | :---: | :---: |
+| **Tratamentos (Entre)** | $I - 1$ | $SQ_{\text{Trat}}$ | $QM_{\text{Trat}} = \frac{SQ_{\text{Trat}}}{I - 1}$ | $F_{\text{obs}} = \frac{QM_{\text{Trat}}}{QM_{\text{Res}}}$ |
+| **Resíduo (Dentro)** | $N - I$ | $SQ_{\text{Res}}$ | $QM_{\text{Res}} = \frac{SQ_{\text{Res}}}{N - I}$ | — |
+| **Total** | $N - 1$ | $SQ_{\text{Total}}$ | — | — |
+
+Se $F_{\text{obs}} > F_{\text{crítico}(\alpha; I-1; N-I)}$ (ou seja, $p\text{-valor} < \alpha$), rejeitamos $H_0$.
+
+---
+
+# Aplicação Computacional em Ambiente R
+
+## Configuração de Pacotes e Coleta de Dados via API
+Nesta etapa, carregamos as bibliotecas necessárias e extraímos os dados oficiais de telemetria de voltas da temporada de 2024 (Rodada 21 — Interlagos) através do pacote `f1dataR`.
+
+> **Nota de Execução:** Caso seja a primeira vez executando este documento no seu computador, remova o símbolo `#` das linhas de instalação abaixo ou instale os pacotes diretamente no Console do RStudio antes de clicar em *Knit*.
+
+```{r pacotes_e_dados}
+# Descomente as linhas abaixo APENAS se os pacotes ainda não estiverem instalados:
+# install.packages(c("f1dataR", "dplyr", "car", "ggplot2", "knitr"))
+
+library(f1dataR) # Acesso à API oficial de dados da Fórmula 1
+library(dplyr)   # Manipulação e filtragem de tabelas
+library(car)     # Teste de Levene para homoscedasticidade
+library(ggplot2) # Visualização gráfica de alta qualidade
+library(knitr)   # Formatação elegante de tabelas no relatório
+
+# Coleta dos tempos de volta da corrida do GP do Brasil de 2024 (Round 21)
+voltas <- load_laps(season = 2024, round = 21)
+
+# Visualização da estrutura bruta das primeiras linhas
+head(voltas[, c("driver_id", "lap", "time_sec")], 6)
+```
+
+## Limpeza de Dados e Tratamento de Outliers
+Em corridas de Fórmula 1, voltas sob regime de *Safety Car*, bandeira vermelha ou entradas nos boxes (*pit stops*) geram tempos artificialmente altos que distorcem a média e violam a homoscedasticidade. Para isolar o ritmo real de corrida, filtramos os três pilotos do pódio e removemos os **15% piores tempos** (percentil 85) de cada competidor.
+
+```{r limpeza_dados}
+pilotos_alvo <- c("max_verstappen", "ocon", "gasly")
+
+dados_limpos <- voltas %>%
+  filter(driver_id %in% pilotos_alvo,
+         !is.na(time_sec)) %>%
+  group_by(driver_id) %>%
+  # Mantém apenas as 85% voltas mais rápidas de cada piloto (ritmo limpo de pista)
+  filter(time_sec < quantile(time_sec, 0.85)) %>%
+  ungroup() %>%
+  mutate(
+    # Renomeia os níveis para apresentação limpa nos gráficos e tabelas
+    piloto = factor(driver_id,
+                    levels = c("max_verstappen", "ocon", "gasly"),
+                    labels = c("Max Verstappen", "Esteban Ocon", "Pierre Gasly"))
+  )
+
+# Resumo estatístico descritivo por tratamento (Piloto)
+resumo_descritivo <- dados_limpos %>%
+  group_by(Piloto = piloto) %>%
+  summarise(
+    `Nº Voltas (n)` = n(),
+    `Média (s)` = round(mean(time_sec), 3),
+    `Desvio Padrão (s)` = round(sd(time_sec), 3),
+    `Mediana (s)` = round(median(time_sec), 3),
+    `Mínimo (s)` = round(min(time_sec), 3),
+    `Máximo (s)` = round(max(time_sec), 3)
+  )
+
+kable(resumo_descritivo, caption = "Estatísticas Descritivas dos Tempos de Volta Limpos (GP Brasil 2024)")
+```
+
+As médias amostrais ficaram muito próximas: **83,644 s** (Verstappen), **83,982 s** (Ocon) e **84,309 s** (Gasly), uma amplitude de apenas ~0,67 s entre o mais rápido e o mais lento, frente a desvios-padrão de 1,5 a 2,0 s dentro de cada grupo. Ou seja, a variação *dentro* de cada piloto é bem maior que a variação *entre* eles, o que antecipa o resultado do teste F.
+
+## Análise Exploratória Visual (Boxplot)
+Antes de aplicar o teste de hipóteses, inspecionamos visualmente a posição das medianas e a dispersão (amplitude interquartil) de cada grupo.
+
+```{r boxplot_exploratorio}
+ggplot(dados_limpos, aes(x = piloto, y = time_sec, fill = piloto)) +
+  geom_boxplot(alpha = 0.8, outlier.shape = 21, outlier.size = 2.5) +
+  stat_summary(fun = mean, geom = "point", shape = 18, size = 4, color = "black") +
+  scale_fill_manual(values = c("#1E41FF", "#FF87BC", "#0090FF")) +
+  labs(
+    title = "Distribuição dos Tempos de Volta Limpos — GP do Brasil 2024",
+    subtitle = "Losangos pretos: média amostral de cada piloto\nLinhas centrais das caixas: mediana",
+    x = "Tratamento (Piloto)",
+    y = "Tempo de Volta (segundos)",
+    fill = "Piloto"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(size = 12, face = "bold"),
+    plot.subtitle = element_text(size = 9)
+  )
+```
+
+---
+
+# Execução da Análise de Variância (ANOVA)
+
+Ajustamos o modelo linear de efeitos fixos (`aov`) para testar se o fator `piloto` exerce efeito significativo sobre o tempo de volta (`time_sec`), além de calcular o **Coeficiente de Explicação ($R^2$)**, que mede a proporção da variabilidade total explicada pelo modelo ($R^2 = \frac{SQ_{\text{Trat}}}{SQ_{\text{Total}}}$).
+
+```{r anova_modelo}
+# Ajuste do modelo ANOVA de 1 Fator
+modelo_anova <- aov(time_sec ~ piloto, data = dados_limpos)
+
+# Exibição da Tabela ANOVA clássica
+tabela_anova <- summary(modelo_anova)
+print(tabela_anova)
+
+# Cálculo do Coeficiente de Explicação (R²)
+r2 <- summary.lm(modelo_anova)$r.squared
+cat(sprintf("\nCoeficiente de Explicação (R²): %.4f (ou %.2f%% da variação total explicada)\n",
+            r2, r2 * 100))
+```
+
+## Interpretação da Tabela ANOVA
+* **Regra de decisão:** se o $p\text{-valor}$ (`Pr(>F)`) for menor que $\alpha = 0,05$, rejeitamos $H_0$ e concluímos que existe diferença significativa entre os tempos médios de volta.
+* **Resultado obtido:** $F_{(2;\,171)} = 1,986$ com $p = 0,140 > 0,05$. Portanto, **não rejeitamos $H_0$**: não há evidência estatística de que o tempo médio de volta limpa difira entre Verstappen, Ocon e Gasly.
+* **Poder explicativo:** $R^2 = 0,0227$, isto é, apenas **2,27%** da variabilidade total dos tempos é atribuível ao fator piloto/carro; os outros ~97,7% correspondem à variação residual (evolução da pista, tráfego, estratégia de pneus, etc.).
+* **Limitação do Teste $F$:** por ser um teste global, ele só indica *se* há alguma diferença entre as médias; quando $H_0$ é rejeitada, o Teste de Tukey identifica *quais* pares diferem. Aqui, como $H_0$ não foi rejeitada, o Tukey serve como confirmação.
+
+---
+
+# Teste de Comparações Múltiplas (Teste de Tukey)
+
+O **Teste HSD (*Honestly Significant Difference*) de Tukey** compara todas as médias possíveis duas a duas, controlando a taxa global de Erro Tipo I em $\alpha = 0,05$. Ele calcula a **Diferença Mínima Significativa ($DMS$ ou $\Delta$)**:
+
+$$\Delta = q_{\alpha; I; GL_{\text{Res}}} \sqrt{\frac{QM_{\text{Res}}}{n}}$$
+
+*(Nota: se o número de voltas limpas diferisse entre os pilotos, o R aplicaria automaticamente a extensão de **Tukey-Kramer**, substituindo $n$ pela média harmônica dos tamanhos amostrais de cada par. Neste estudo, o delineamento é balanceado, com $n = 58$ voltas por piloto.)*
+
+```{r teste_tukey, fig.height=4}
+# Execução do Teste Post-Hoc de Tukey (nível de confiança de 95%)
+resultado_tukey <- TukeyHSD(modelo_anova, conf.level = 0.95)
+print(resultado_tukey)
+
+# Gráfico dos Intervalos de Confiança de 95% para as diferenças entre médias
+# Margem esquerda ampliada para caber os nomes longos dos pares de pilotos
+par(mar = c(5, 14, 4, 2))
+plot(resultado_tukey, las = 1, col = "#003366", cex.axis = 0.85)
+par(mar = c(5, 4, 4, 2) + 0.1) # Restaura a margem padrão
+```
+
+## Como Interpretar o Resultado do Tukey
+* **Tabela Numérica (`diff`, `lwr`, `upr`, `p adj`):**
+  * `diff`: Diferença estimada entre as médias dos dois pilotos (em segundos).
+  * `lwr` e `upr`: Limites inferior e superior do intervalo de 95% de confiança para a diferença.
+  * `p adj`: Valor-$p$ ajustado para comparações múltiplas. Se `p adj < 0.05`, a diferença entre aquele par específico é estatisticamente significativa.
+* **Gráfico de Intervalos de Confiança:** Qualquer barra horizontal que **não cruzar a linha pontilhada vertical do zero** indica uma diferença estatisticamente significativa entre os dois pilotos comparados.
+* **Resultado obtido:** nenhum par apresentou diferença significativa: Ocon - Verstappen ($0,338$ s; $p_{\text{adj}} = 0,569$), Gasly - Verstappen ($0,665$ s; $p_{\text{adj}} = 0,117$) e Gasly - Ocon ($0,327$ s; $p_{\text{adj}} = 0,591$). Todos os intervalos de 95% contêm o zero, o que é coerente com a não rejeição de $H_0$ na ANOVA. A maior diferença observada (Gasly vs. Verstappen, ~0,67 s) é a que mais se aproxima da significância, mas ainda não a atinge.
+
+---
+
+# Diagnóstico do Modelo: Verificação dos Pressupostos
+
+A validade matemática da Tabela ANOVA e do Teste de Tukey depende da integridade dos resíduos ($\hat{e}_{ij} = y_{ij} - \hat{y}_{ij}$). Realizamos o diagnóstico tanto por meio de **testes formais** quanto por **análise gráfica**.
+
+## Testes Formais de Normalidade e Homoscedasticidade
+
+```{r testes_pressupostos}
+# 1. Teste de Normalidade dos Resíduos (Shapiro-Wilk)
+# H0: Os resíduos seguem distribuição Normal (p > 0.05 é o desejado)
+shapiro_res <- shapiro.test(residuals(modelo_anova))
+print(shapiro_res)
+
+# 2. Teste de Homogeneidade de Variâncias (Levene - robusto à não-normalidade)
+# H0: As variâncias dos grupos são iguais (p > 0.05 é o desejado)
+levene_res <- leveneTest(time_sec ~ piloto, data = dados_limpos)
+print(levene_res)
+
+# 3. Teste de Homogeneidade de Variâncias (Bartlett - clássico paramétrico)
+bartlett_res <- bartlett.test(time_sec ~ piloto, data = dados_limpos)
+print(bartlett_res)
+```
+
+## Interpretação dos Testes Formais
+* **Normalidade (Shapiro-Wilk):** $W = 0,956$ e $p = 3,09 \times 10^{-5} < 0,05$, logo **rejeitamos a normalidade dos resíduos**. Isso é esperado em dados de corrida com pista em mudança de condição (chuva e secagem), que geram assimetria e caudas pesadas nos tempos de volta.
+* **Homoscedasticidade (Levene e Bartlett):** Levene $p = 0,229$ e Bartlett $p = 0,068$, ambos $> 0,05$. **Não rejeitamos a igualdade das variâncias**, portanto esse pressuposto foi mantido (embora o Bartlett, mais sensível à não-normalidade, esteja relativamente próximo do limite).
+* **Consequência:** como a normalidade foi violada, é prudente confirmar a conclusão da ANOVA por um teste não paramétrico (próxima seção). Vale notar também que a ANOVA é razoavelmente robusta a desvios de normalidade quando os grupos são balanceados e de tamanho moderado ($n = 58$ por grupo), como aqui.
+
+## Painel Gráfico de Diagnóstico dos Resíduos
+
+```{r graficos_diagnostico, fig.height=6.5}
+par(mfrow = c(2, 2))
+plot(modelo_anova, which = 1:4)
+par(mfrow = c(1, 1))
+```
+
+* **Residuals vs Fitted (Superior Esquerdo):** Verifica a linearidade e homoscedasticidade. Os pontos devem distribuir-se aleatoriamente em torno da linha pontilhada zero, sem formar funis. Aqui a dispersão é semelhante nos três grupos, sem funil evidente, o que concorda com Levene e Bartlett.
+* **Normal Q-Q (Superior Direito):** Verifica a normalidade. Quanto mais próximos os pontos estiverem da reta diagonal tracejada, mais normal é a distribuição dos resíduos. Os desvios nas caudas (especialmente a superior, com as observações 77, 78 e 93) explicam a rejeição no Shapiro-Wilk.
+* **Scale-Location e Distância de Cook (Inferiores):** a linha de tendência praticamente plana em Scale-Location reforça a variância constante; as distâncias de Cook são todas pequenas (máximo ~0,06), indicando que nenhuma observação isolada exerce influência excessiva sobre o modelo.
+
+## Alternativa Não Paramétrica (Teste de Kruskal-Wallis)
+Em dados reais de telemetria esportiva (como a evolução de pista secando no GP do Brasil de 2024), a assimetria nas voltas pode fazer com que o teste de Shapiro-Wilk apresente $p < 0,05$. Quando os pressupostos paramétricos da ANOVA são violados, a boa prática estatística exige confirmar as conclusões por meio do **Teste de Kruskal-Wallis** (equivalente não paramétrico da ANOVA de 1 fator, baseado em postos):
+
+```{r kruskal_wallis}
+# Teste não paramétrico de Kruskal-Wallis
+kruskal_res <- kruskal.test(time_sec ~ piloto, data = dados_limpos)
+print(kruskal_res)
+```
+
+O resultado ($\chi^2_{(2)} = 3,591$; $p = 0,166 > 0,05$) **não rejeita a hipótese nula** e leva exatamente à mesma conclusão da ANOVA ($p = 0,140$). A concordância entre o teste paramétrico e o não paramétrico dá robustez à conclusão: ela não depende da violação da normalidade.
+
+---
+
+# Conclusão Geral
+
+A aplicação da **Análise de Variância (ANOVA) de Um Fator** no delineamento inteiramente casualizado permitiu decompor a variabilidade dos tempos de volta no GP do Brasil de 2024 em efeito sistemático dos pilotos/carros e ruído aleatório da corrida.
+
+**Resultado principal.** Considerando as voltas limpas (85% mais rápidas de cada piloto, $n = 58$ por grupo), as médias foram de 83,64 s (Verstappen), 83,98 s (Ocon) e 84,31 s (Gasly). O teste F resultou em $F_{(2;\,171)} = 1,986$ e $p = 0,140$; como $p > 0,05$, **não se rejeita $H_0$**: os três pilotos do pódio tiveram ritmos de corrida estatisticamente equivalentes. O Teste de Tukey confirma esse resultado, pois nenhum par de pilotos difere significativamente (todos os $p_{\text{adj}} > 0,05$ e todos os intervalos de confiança contêm o zero). O fator piloto/carro explica apenas 2,27% da variabilidade total ($R^2 = 0,0227$). Do ponto de vista esportivo, isso indica que Ocon e Gasly mantiveram um ritmo real competitivo com o de Verstappen em Interlagos, em uma corrida de condições adversas, na qual a vitória de Verstappen se explica mais por posicionamento e estratégia do que por uma vantagem de ritmo estatisticamente detectável nas voltas limpas.
+
+**Diagnóstico.** O pressuposto de normalidade foi violado (Shapiro-Wilk: $W = 0,956$; $p = 3,09 \times 10^{-5}$), reflexo da pista em mudança de condição, enquanto a homoscedasticidade foi mantida (Levene: $p = 0,229$; Bartlett: $p = 0,068$). O Teste de Kruskal-Wallis ($p = 0,166$) levou à mesma conclusão da ANOVA, reforçando a validade do resultado.
+
+**Limitações.** Voltas consecutivas de um mesmo piloto não são rigorosamente independentes (a evolução da pista e o desgaste dos pneus induzem autocorrelação), e a casualização típica do DIC não existe em um evento esportivo observacional. Por isso, os resultados devem ser interpretados como uma ilustração didática da técnica aplicada a dados reais, e não como uma inferência causal sobre o desempenho dos carros.
+
+Em síntese, a combinação entre o **Teste Global $F$**, o **Teste de Comparações Múltiplas de Tukey** e o **diagnóstico dos resíduos** (complementado pelo teste de Kruskal-Wallis) demonstra na prática como a estatística experimental fundamenta decisões objetivas em dados, inclusive quando o resultado é a ausência de diferença significativa.

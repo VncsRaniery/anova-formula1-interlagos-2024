@@ -1,0 +1,15 @@
+# R / RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# Arquivos intermediários do Knit / LaTeX
+*.knit.md
+*.log
+*.aux
+*.tex
+*.toc
+*.out
+*_cache/
+*_files/
