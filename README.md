@@ -46,7 +46,8 @@ Aplicamos o **Delineamento Inteiramente Casualizado (DIC)** ao ritmo de corrida 
 ```text
 ├── README.md
 ├── .gitignore
-├── ANOVA-fator-F1-Brasil2024.Rmd    # Código-fonte completo em R Markdown
+├── ANOVA-fator-F1-Brasil2024.Rmd      # Relatório completo (teoria + código + interpretação)
+├── ANOVA-fator-F1-Brasil2024.R        # Script puro em R (apenas execução estatística e gráficos)
 └── conteudo/
     ├── ANOVA-fator-F1-Brasil2024.pdf  # Relatório compilado
     ├── slides-ANOVA-F1.pptx           # Slides da apresentação (a ser adicionado)
@@ -75,6 +76,7 @@ Aplicamos o **Delineamento Inteiramente Casualizado (DIC)** ao ritmo de corrida 
 
 * **[R](https://cran.r-project.org/)** (versão 4.1 ou superior recomendada)
 * **[RStudio](https://posit.co/download/rstudio-desktop/)** (recomendado) ou **[VS Code](https://code.visualstudio.com/)** com extensão *R* e *Pandoc*
+* **Conexão com a internet** (consulta dos tempos de volta via pacote `f1dataR`)
 * **LaTeX** para gerar o PDF. Se você não tem, instale o TinyTeX no Console do R:
   ```r
   install.packages("tinytex")
